@@ -1,0 +1,34 @@
+spring:
+  kafka:
+    properties:
+      security.protocol: PLAINTEXT
+    consumer:
+      group-id: engineBroker-test
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: qwen3:8b
+          temperature: 0.2
+
+app:
+  manage-database:
+    request-topic: manageDatabase.requests
+    response-topic: manageDatabase.responses
+    send-timeout: 5s
+    response-timeout: 15s
+    dead-letter-suffix: .DLT
+    retry-interval-ms: 1000
+    max-retries: 2
+  research:
+    ai-timeout: 90s
+    ai:
+      provider: ollama
+
+logging:
+  level:
+    com.gtech.automaticbroker.enginebroker: INFO

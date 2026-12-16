@@ -1,2 +1,5 @@
 .env.local
 /target/
+
+# macOS Finder metadata, created in any folder
+.DS_Store

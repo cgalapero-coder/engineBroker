@@ -28,6 +28,9 @@ app:
     ai-timeout: ${AI_TIMEOUT}
     ai:
       provider: ${AI_PROVIDER}
+  ai-jobs:
+    # Background AI calls running at once across extraction and research jobs (1 for a local model).
+    max-concurrent-calls: ${AI_MAX_CONCURRENT_CALLS:1}
   research-jobs:
     concurrency: ${RESEARCH_JOB_CONCURRENCY:1}
     max-queued-jobs: ${RESEARCH_MAX_QUEUED_JOBS:100}

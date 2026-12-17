@@ -43,19 +43,21 @@ public class InstrumentExtractionJobService {
     private final InstrumentExtractionProperties properties;
     private final Clock clock;
     private final ExecutorService executor;
+    private final AiCallGate gate;
     private final Map<String, InstrumentExtractionJob> jobs = new ConcurrentHashMap<>();
 
     @Autowired
     public InstrumentExtractionJobService(InstrumentExtractionService extraction,
-                                          InstrumentExtractionProperties properties) {
-        this(extraction, properties, Clock.systemUTC(), new ThreadPoolExecutor(properties.concurrency(),
+                                          InstrumentExtractionProperties properties, AiCallGate gate) {
+        this(extraction, properties, gate, Clock.systemUTC(), new ThreadPoolExecutor(properties.concurrency(),
                 properties.concurrency(), 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<>(properties.maxQueuedJobs()),
                 Thread.ofPlatform().name("instrument-extraction-", 0).factory()));
     }
 
     InstrumentExtractionJobService(InstrumentExtractionService extraction, InstrumentExtractionProperties properties,
-                                   Clock clock, ExecutorService executor) {
+                                   AiCallGate gate, Clock clock, ExecutorService executor) {
+        this.gate = gate;
         this.extraction = extraction;
         this.properties = properties;
         this.clock = clock;
@@ -100,8 +102,9 @@ public class InstrumentExtractionJobService {
         update(jobKey, job -> withProgress(job, Status.RUNNING, 0, 0));
         for (int index = 0; index < parts.size(); index++) {
             try {
-                InstrumentExtractionResult partial = extraction.extract(
-                        new InstrumentExtractionRequest(request.url(), request.title(), parts.get(index)));
+                List<String> texts = parts.get(index);
+                InstrumentExtractionResult partial = gate.call(() -> extraction.extract(
+                        new InstrumentExtractionRequest(request.url(), request.title(), texts)));
                 discarded += partial.discardedCount();
                 for (ExtractedInstrument instrument : partial.instruments()) {
                     if (instruments.size() >= properties.maxInstrumentsPerJob()) {

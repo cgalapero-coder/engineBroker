@@ -37,7 +37,7 @@ class InstrumentExtractionJobServiceTest {
     private final InstrumentExtractionService extraction = mock(InstrumentExtractionService.class);
     private final ManualExecutor executor = new ManualExecutor();
     private final InstrumentExtractionJobService service = new InstrumentExtractionJobService(extraction,
-            new InstrumentExtractionProperties(8192, 1, 1, Duration.ofHours(1), 100),
+            new InstrumentExtractionProperties(8192, 1, 1, Duration.ofHours(1), 100), new AiCallGate(1),
             Clock.fixed(Instant.parse("2026-12-17T20:00:00Z"), ZoneOffset.UTC), executor);
 
     @Test

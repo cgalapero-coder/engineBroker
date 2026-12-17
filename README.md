@@ -58,11 +58,17 @@ El perfil `local` usa `localhost:9092`, `http://localhost:11434` y el modelo
 | `AI_PROVIDER` | `ollama` |
 | `AI_TIMEOUT` | `90s` |
 | `APP_LOG_LEVEL` | `INFO` |
+| `AI_MAX_CONCURRENT_CALLS` | `1` (llamadas a la IA en segundo plano a la vez, sumando extracción e investigación) |
 | `AI_EXTRACTION_NUM_CTX` | `16384` |
 | `AI_EXTRACTION_CONCURRENCY` | `1` |
 | `AI_EXTRACTION_MAX_QUEUED_JOBS` | `200` |
 | `AI_EXTRACTION_JOB_RETENTION` | `24h` |
 | `AI_EXTRACTION_MAX_INSTRUMENTS_PER_JOB` | `1000` |
+
+Los trabajos de extracción y de investigación comparten un turno (`AiCallGate`):
+como mucho `AI_MAX_CONCURRENT_CALLS` llamadas a la IA a la vez. Un modelo local
+atiende una llamada cada vez; sin el turno, el tiempo esperando en la cola del
+modelo contaría para el timeout de la llamada y fallarían por `AI_TIMEOUT`.
 
 Con un modelo local como `qwen3:8b` conviene `AI_TIMEOUT=300s`: es el máximo de
 cada llamada a la IA, no lo que espera quien llama a la extracción asíncrona.

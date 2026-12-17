@@ -36,7 +36,7 @@ class ResearchJobServiceTest {
     private final InvestmentResearchService research = mock(InvestmentResearchService.class);
     private final ManualExecutor executor = new ManualExecutor();
     private final ResearchJobService service = new ResearchJobService(research,
-            new ResearchJobProperties(1, 1, Duration.ofHours(1)),
+            new ResearchJobProperties(1, 1, Duration.ofHours(1)), new AiCallGate(1),
             Clock.fixed(Instant.parse("2026-12-17T20:00:00Z"), ZoneOffset.UTC), executor);
 
     @Test

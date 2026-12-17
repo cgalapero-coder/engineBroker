@@ -38,18 +38,21 @@ public class ResearchJobService {
     private final ResearchJobProperties properties;
     private final Clock clock;
     private final ExecutorService executor;
+    private final AiCallGate gate;
     private final Map<String, ResearchJob> jobs = new ConcurrentHashMap<>();
 
     @Autowired
-    public ResearchJobService(InvestmentResearchService research, ResearchJobProperties properties) {
-        this(research, properties, Clock.systemUTC(), new ThreadPoolExecutor(properties.concurrency(),
+    public ResearchJobService(InvestmentResearchService research, ResearchJobProperties properties,
+                              AiCallGate gate) {
+        this(research, properties, gate, Clock.systemUTC(), new ThreadPoolExecutor(properties.concurrency(),
                 properties.concurrency(), 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<>(properties.maxQueuedJobs()),
                 Thread.ofPlatform().name("research-job-", 0).factory()));
     }
 
-    ResearchJobService(InvestmentResearchService research, ResearchJobProperties properties, Clock clock,
-                       ExecutorService executor) {
+    ResearchJobService(InvestmentResearchService research, ResearchJobProperties properties, AiCallGate gate,
+                       Clock clock, ExecutorService executor) {
+        this.gate = gate;
         this.research = research;
         this.properties = properties;
         this.clock = clock;
@@ -82,7 +85,7 @@ public class ResearchJobService {
                 null, null));
         ResearchJob finished;
         try {
-            ResearchResult result = research.investigate(request);
+            ResearchResult result = gate.call(() -> research.investigate(request));
             finished = new ResearchJob(jobKey, Status.COMPLETED, null, clock.instant(), result, null);
         } catch (RuntimeException exception) {
             LOGGER.warn("Research job {} failed: {}", jobKey, exception.getMessage());

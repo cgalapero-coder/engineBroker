@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.gtech.automaticbroker.enginebroker.config.ResearchProperties;
+import com.gtech.automaticbroker.enginebroker.config.InstrumentExtractionProperties;
 import com.gtech.automaticbroker.enginebroker.domain.entity.ResearchAiRequest;
 import com.gtech.automaticbroker.enginebroker.util.exception.InvalidAiResponseException;
 import java.time.Duration;
@@ -57,6 +58,7 @@ class OllamaInstrumentExtractionAiProviderTest {
         when(requestSpec.call()).thenReturn(responseSpec);
         when(responseSpec.content()).thenReturn(content);
         return new OllamaInstrumentExtractionAiProvider(builder, JsonMapper.builder().build(), executor,
-                new ResearchProperties(Duration.ofSeconds(1)));
+                new ResearchProperties(Duration.ofSeconds(1)),
+                new InstrumentExtractionProperties(8192, 1, 10, Duration.ofHours(1), 100));
     }
 }

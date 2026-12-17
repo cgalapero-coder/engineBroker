@@ -1,5 +1,8 @@
 package com.gtech.automaticbroker.enginebroker.api;
 
+import com.gtech.automaticbroker.enginebroker.domain.entity.InstrumentExtractionJob;
+import com.gtech.automaticbroker.enginebroker.service.impl.InstrumentExtractionJobService;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -19,7 +22,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class InstrumentExtractionControllerTest {
     private final InstrumentExtractionService service = mock(InstrumentExtractionService.class);
-    private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new InstrumentExtractionController(service))
+    private final InstrumentExtractionJobService jobs = mock(InstrumentExtractionJobService.class);
+    private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new InstrumentExtractionController(service, jobs))
             .setControllerAdvice(new ApiExceptionHandler())
             .build();
 
@@ -48,5 +52,32 @@ class InstrumentExtractionControllerTest {
                         .content("{\"url\":\"https://example.org\",\"title\":\"t\",\"texts\":[]}"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("AI_PROVIDER_UNAVAILABLE"));
+    }
+
+    @Test
+    void submitsJobsAndReportsTheirState() throws Exception {
+        var running = new InstrumentExtractionJob("source:1", InstrumentExtractionJob.Status.RUNNING, 3, 1, 0,
+                java.time.Instant.parse("2026-12-17T20:00:00Z"), null, null, null);
+        org.mockito.Mockito.when(jobs.submit(org.mockito.ArgumentMatchers.eq("source:1"),
+                org.mockito.ArgumentMatchers.any())).thenReturn(running);
+        org.mockito.Mockito.when(jobs.find("source:1")).thenReturn(java.util.Optional.of(running));
+        org.mockito.Mockito.when(jobs.find("missing")).thenReturn(java.util.Optional.empty());
+
+        mockMvc.perform(post("/api/v1/instrument-extraction/jobs").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"jobKey":"source:1","extraction":{"url":"https://example.org","title":"t",
+                                 "texts":["a"]}}"""))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("RUNNING"))
+                .andExpect(jsonPath("$.textsDone").value(1));
+        mockMvc.perform(post("/api/v1/instrument-extraction/jobs").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jobKey\":\"bad key!\",\"extraction\":{\"url\":\"u\",\"texts\":[]}}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/instrument-extraction/jobs/source:1"))
+                .andExpect(status().isOk());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/instrument-extraction/jobs/missing"))
+                .andExpect(status().isNotFound());
     }
 }

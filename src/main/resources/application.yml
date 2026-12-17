@@ -26,6 +26,12 @@ app:
 
   research:
     ai-timeout: ${AI_TIMEOUT}
+    ai:
+      provider: ${AI_PROVIDER}
+  research-jobs:
+    concurrency: ${RESEARCH_JOB_CONCURRENCY:1}
+    max-queued-jobs: ${RESEARCH_MAX_QUEUED_JOBS:100}
+    job-retention: ${RESEARCH_JOB_RETENTION:24h}
   instrument-extraction:
     # Each text of an extraction job is one AI call of at most AI_TIMEOUT.
     num-ctx: ${AI_EXTRACTION_NUM_CTX:16384}
@@ -33,8 +39,6 @@ app:
     max-queued-jobs: ${AI_EXTRACTION_MAX_QUEUED_JOBS:200}
     job-retention: ${AI_EXTRACTION_JOB_RETENTION:24h}
     max-instruments-per-job: ${AI_EXTRACTION_MAX_INSTRUMENTS_PER_JOB:1000}
-    ai:
-      provider: ${AI_PROVIDER}
 
 management:
   endpoints:

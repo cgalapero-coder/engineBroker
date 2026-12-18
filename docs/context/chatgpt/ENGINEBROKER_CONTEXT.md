@@ -1,5 +1,7 @@
 # Contexto completo para ChatGPT: `engineBroker`
 
+> Aviso (2026-12-18): este documento describe la versión de 2026-11-28 (solo investigación síncrona). El estado actual —trabajos asíncronos de extracción e investigación, evidencia en la petición, `AiCallGate` y límites de tokens— está en `../PROJECT_CONTEXT.md`.
+
 Documento autocontenido para dar a ChatGPT el contexto funcional y técnico
 vigente de este repositorio. Describe lo comprobado en el código y la
 configuración; si algo difiere, prevalecen los fuentes de `src/main` y

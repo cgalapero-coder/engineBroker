@@ -1,5 +1,9 @@
 package com.gtech.automaticbroker.enginebroker.service.impl;
 
+import static org.mockito.Mockito.verify;
+import org.mockito.ArgumentCaptor;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
+import org.springframework.ai.ollama.api.ThinkOption;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,10 +49,26 @@ class OllamaInstrumentExtractionAiProviderTest {
         }
     }
 
+    @Test
+    void limitsContextAndOutputAndDisablesThinking() throws Exception {
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            provider(executor, "{\"instruments\":[]}").extract(new ResearchAiRequest("system", "user"));
+
+            ArgumentCaptor<OllamaChatOptions.Builder> captor = ArgumentCaptor.forClass(OllamaChatOptions.Builder.class);
+            verify(requestSpec).options(captor.capture());
+            OllamaChatOptions options = captor.getValue().build();
+            assertThat(options.getNumCtx()).isEqualTo(8192);
+            assertThat(options.getNumPredict()).isEqualTo(4096);
+            assertThat(options.getThinkOption()).isEqualTo(ThinkOption.ThinkBoolean.DISABLED);
+        }
+    }
+
+    private ChatClient.ChatClientRequestSpec requestSpec;
+
     private OllamaInstrumentExtractionAiProvider provider(ExecutorService executor, String content) {
         ChatClient.Builder builder = mock(ChatClient.Builder.class);
         ChatClient chatClient = mock(ChatClient.class);
-        ChatClient.ChatClientRequestSpec requestSpec = mock(ChatClient.ChatClientRequestSpec.class);
+        requestSpec = mock(ChatClient.ChatClientRequestSpec.class);
         ChatClient.CallResponseSpec responseSpec = mock(ChatClient.CallResponseSpec.class);
         when(builder.build()).thenReturn(chatClient);
         when(chatClient.prompt()).thenReturn(requestSpec);
@@ -58,7 +78,7 @@ class OllamaInstrumentExtractionAiProviderTest {
         when(requestSpec.call()).thenReturn(responseSpec);
         when(responseSpec.content()).thenReturn(content);
         return new OllamaInstrumentExtractionAiProvider(builder, JsonMapper.builder().build(), executor,
-                new ResearchProperties(Duration.ofSeconds(1), 16384),
-                new InstrumentExtractionProperties(8192, 1, 10, Duration.ofHours(1), 100));
+                new ResearchProperties(Duration.ofSeconds(1), 16384, 2048),
+                new InstrumentExtractionProperties(8192, 1, 10, Duration.ofHours(1), 100, 4096));
     }
 }

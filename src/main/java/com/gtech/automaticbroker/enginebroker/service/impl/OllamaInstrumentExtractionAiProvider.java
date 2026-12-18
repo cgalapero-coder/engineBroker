@@ -78,7 +78,8 @@ public class OllamaInstrumentExtractionAiProvider implements InstrumentExtractio
         Future<String> call = aiExecutor.submit(() -> chatClient.prompt()
                 // Extraction is reading, not reasoning: thinking would multiply the time per call.
                 .options(OllamaChatOptions.builder().outputSchema(EXTRACTION_RESPONSE_SCHEMA).disableThinking()
-                        .numCtx(extractionProperties.numCtx()))
+                        .numCtx(extractionProperties.numCtx())
+                        .numPredict(extractionProperties.numPredict()))
                 .system(request.systemPrompt())
                 .user(request.userPrompt())
                 .call()

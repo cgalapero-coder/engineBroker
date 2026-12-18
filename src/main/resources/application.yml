@@ -28,6 +28,8 @@ app:
     ai-timeout: ${AI_TIMEOUT}
     # Same as AI_EXTRACTION_NUM_CTX by default: a different size makes Ollama reload the model.
     num-ctx: ${AI_RESEARCH_NUM_CTX:${AI_EXTRACTION_NUM_CTX:16384}}
+    # Most tokens one research answer may generate.
+    num-predict: ${AI_RESEARCH_NUM_PREDICT:2048}
     ai:
       provider: ${AI_PROVIDER}
   ai-jobs:
@@ -44,6 +46,8 @@ app:
     max-queued-jobs: ${AI_EXTRACTION_MAX_QUEUED_JOBS:200}
     job-retention: ${AI_EXTRACTION_JOB_RETENTION:24h}
     max-instruments-per-job: ${AI_EXTRACTION_MAX_INSTRUMENTS_PER_JOB:1000}
+    # Most tokens one extraction call may generate: a call that loops is cut instead of holding the model.
+    num-predict: ${AI_EXTRACTION_NUM_PREDICT:4096}
 
 management:
   endpoints:

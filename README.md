@@ -60,11 +60,19 @@ El perfil `local` usa `localhost:9092`, `http://localhost:11434` y el modelo
 | `APP_LOG_LEVEL` | `INFO` |
 | `AI_MAX_CONCURRENT_CALLS` | `1` (llamadas a la IA en segundo plano a la vez, sumando extracción e investigación) |
 | `AI_EXTRACTION_NUM_CTX` | `16384` |
+| `AI_EXTRACTION_NUM_PREDICT` | `4096` (tokens máximos que genera una llamada de extracción) |
+| `AI_RESEARCH_NUM_PREDICT` | `2048` (tokens máximos que genera una investigación) |
 | `AI_RESEARCH_NUM_CTX` | igual que `AI_EXTRACTION_NUM_CTX` (si difieren, Ollama recarga el modelo al alternar extracción e investigación) |
 | `AI_EXTRACTION_CONCURRENCY` | `1` |
 | `AI_EXTRACTION_MAX_QUEUED_JOBS` | `200` |
 | `AI_EXTRACTION_JOB_RETENTION` | `24h` |
 | `AI_EXTRACTION_MAX_INSTRUMENTS_PER_JOB` | `1000` |
+
+Cada llamada a Ollama lleva un límite de tokens de salida (`num_predict`). Sin él,
+una respuesta que entra en bucle sigue generándose durante horas aunque engineBroker
+haya abandonado la llamada por timeout, y Ollama, que atiende una petición cada vez,
+deja todas las demás esperando: el 2026-12-17 una extracción generó más de 100.000
+tokens durante toda la noche.
 
 La investigación también se ejecuta sin razonamiento (thinking): con él, una sola
 investigación con `qwen3:8b` superaba los 300 s.

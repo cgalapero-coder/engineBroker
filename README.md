@@ -175,6 +175,14 @@ La respuesta contiene `executionId`, `status`, `summary`, `conclusions`
 verificadas incluidas en la solicitud al modelo; las afirmaciones no verificadas
 se descartan o se reflejan como incertidumbres.
 
+La petición admite `evidence`, una lista opcional (máximo 40) de datos que el
+llamante ya ha verificado; son los únicos hechos que la investigación puede
+afirmar. Cada elemento lleva `sourceId`, `sourceName`, `dataType`, `value` y
+`observedAt` obligatorios, y `unit`, `currency` y `description` opcionales. BI
+envía las estadísticas de `analyticsEngine` (`STATISTIC`) y las páginas donde
+aparece el instrumento (`WEB_MENTION`). engineBroker no tiene fuentes propias:
+sin `evidence`, la investigación solo puede decir que no hay datos.
+
 ## Extracción de instrumentos
 
 - `POST /api/v1/instrument-extraction`: síncrona, una llamada a la IA con todos

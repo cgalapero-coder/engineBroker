@@ -73,7 +73,7 @@ public class ResearchResultNormalizer {
 
         String summary = response.summary().trim();
         if (verifiedEvidence.isEmpty()) {
-            uncertainties.add("No external data source is configured; market facts could not be independently verified.");
+            uncertainties.add("No evidence was supplied with the request; market facts could not be verified.");
         }
         return new NormalizedResearch(
                 summary,

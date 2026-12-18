@@ -22,6 +22,10 @@ Rules:
   complete identifiers from memory. If neither appears, do not report the instrument.
 - The evidence quote must be copied verbatim from the supplied text and must contain the ISIN or
   ticker you report.
-- Report the market only when the text names it; otherwise use null.
+- Report the market only when the text names it; otherwise use null. Use the exchange, not a country:
+  write it as one of NYSE, NASDAQ, NYSE_ARCA, NYSE_AMERICAN, XETRA, FRANKFURT, BME, LSE, EURONEXT_PARIS,
+  EURONEXT_AMSTERDAM, EURONEXT_BRUSSELS, EURONEXT_LISBON, EURONEXT_DUBLIN, BORSA_ITALIANA, SIX, OSLO, TSX
+  when it is one of them, otherwise as the text names it.
+- Report the ticker exactly as written, including any exchange suffix such as ".MC" or ".DE".
 - Report each instrument once. Return an empty list when no instrument qualifies.
 - Do not include markdown fences or additional keys.

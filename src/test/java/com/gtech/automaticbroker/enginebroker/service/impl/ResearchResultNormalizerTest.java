@@ -64,7 +64,7 @@ class ResearchResultNormalizerTest {
                 .isEqualTo(ResearchConclusion.Category.HYPOTHESIS);
         assertThat(result.uncertainties())
                 .anyMatch(value -> value.contains("factual claim was omitted"))
-                .anyMatch(value -> value.contains("No external data source"));
+                .anyMatch(value -> value.contains("No evidence was supplied"));
         assertThat(result.verifiedEvidence()).isEmpty();
     }
 
@@ -97,7 +97,7 @@ class ResearchResultNormalizerTest {
         assertThat(result.conclusions().getFirst().sourceIds()).containsExactly("source-1");
         assertThat(result.verifiedEvidence()).containsExactly(evidence);
         assertThat(result.uncertainties()).doesNotContain(
-                "No external data source is configured; market facts could not be independently verified.");
+                "No evidence was supplied with the request; market facts could not be verified.");
     }
 
     @Test

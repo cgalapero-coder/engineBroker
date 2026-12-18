@@ -58,6 +58,32 @@ El perfil `local` usa `localhost:9092`, `http://localhost:11434` y el modelo
 | `AI_PROVIDER` | `ollama` |
 | `AI_TIMEOUT` | `90s` |
 | `APP_LOG_LEVEL` | `INFO` |
+| `AI_MAX_CONCURRENT_CALLS` | `1` (llamadas a la IA en segundo plano a la vez, sumando extracción e investigación) |
+| `AI_EXTRACTION_NUM_CTX` | `16384` |
+| `AI_EXTRACTION_NUM_PREDICT` | `4096` (tokens máximos que genera una llamada de extracción) |
+| `AI_RESEARCH_NUM_PREDICT` | `2048` (tokens máximos que genera una investigación) |
+| `AI_RESEARCH_NUM_CTX` | igual que `AI_EXTRACTION_NUM_CTX` (si difieren, Ollama recarga el modelo al alternar extracción e investigación) |
+| `AI_EXTRACTION_CONCURRENCY` | `1` |
+| `AI_EXTRACTION_MAX_QUEUED_JOBS` | `200` |
+| `AI_EXTRACTION_JOB_RETENTION` | `24h` |
+| `AI_EXTRACTION_MAX_INSTRUMENTS_PER_JOB` | `1000` |
+
+Cada llamada a Ollama lleva un límite de tokens de salida (`num_predict`). Sin él,
+una respuesta que entra en bucle sigue generándose durante horas aunque engineBroker
+haya abandonado la llamada por timeout, y Ollama, que atiende una petición cada vez,
+deja todas las demás esperando: el 2026-12-17 una extracción generó más de 100.000
+tokens durante toda la noche.
+
+La investigación también se ejecuta sin razonamiento (thinking): con él, una sola
+investigación con `qwen3:8b` superaba los 300 s.
+
+Los trabajos de extracción y de investigación comparten un turno (`AiCallGate`):
+como mucho `AI_MAX_CONCURRENT_CALLS` llamadas a la IA a la vez. Un modelo local
+atiende una llamada cada vez; sin el turno, el tiempo esperando en la cola del
+modelo contaría para el timeout de la llamada y fallarían por `AI_TIMEOUT`.
+
+Con un modelo local como `qwen3:8b` conviene `AI_TIMEOUT=300s`: es el máximo de
+cada llamada a la IA, no lo que espera quien llama a la extracción asíncrona.
 
 ## Proveedor de IA
 
@@ -148,6 +174,33 @@ La respuesta contiene `executionId`, `status`, `summary`, `conclusions`
 `dataPersisted` y `persistedDataCount`. `FACT` requiere referencias a fuentes
 verificadas incluidas en la solicitud al modelo; las afirmaciones no verificadas
 se descartan o se reflejan como incertidumbres.
+
+La petición admite `evidence`, una lista opcional (máximo 40) de datos que el
+llamante ya ha verificado; son los únicos hechos que la investigación puede
+afirmar. Cada elemento lleva `sourceId`, `sourceName`, `dataType`, `value` y
+`observedAt` obligatorios, y `unit`, `currency` y `description` opcionales. BI
+envía las estadísticas de `analyticsEngine` (`STATISTIC`) y las páginas donde
+aparece el instrumento (`WEB_MENTION`). engineBroker no tiene fuentes propias:
+sin `evidence`, la investigación solo puede decir que no hay datos.
+
+## Extracción de instrumentos
+
+- `POST /api/v1/instrument-extraction`: síncrona, una llamada a la IA con todos
+  los textos. Solo para textos cortos.
+- `POST /api/v1/instrument-extraction/jobs` con `{jobKey, extraction: {url,
+  title, texts}}`: crea un trabajo y responde al momento (`202`), o devuelve el
+  trabajo que ya existe con esa clave. `GET
+  /api/v1/instrument-extraction/jobs/{jobKey}` da su estado (`QUEUED`,
+  `RUNNING`, `COMPLETED`, `FAILED`), su progreso (`textsDone`/`textsTotal`) y,
+  al terminar, `result` o `error`.
+
+Cada texto de un trabajo es una llamada a la IA con el razonamiento del modelo
+desactivado (`think: false`), porque extraer es leer, no razonar. Los trabajos se
+guardan en memoria: si el servicio se reinicia, quien llama vuelve a enviar la
+misma clave y el trabajo empieza de nuevo. Prueba real del 2026-12-17 con
+`qwen3:8b`: 3 textos de unos 4000 caracteres de PR Newswire en 42 s, con 9
+instrumentos verificados. El contrato que usa BI está en
+`automaticBroker/docs/businessSystem/BI_Extraccion_instrumentos_desde_fuentes.md`.
 
 ## Integración Kafka y colecciones
 

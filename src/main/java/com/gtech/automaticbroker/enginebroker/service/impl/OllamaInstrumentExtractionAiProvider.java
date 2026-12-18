@@ -1,6 +1,7 @@
 package com.gtech.automaticbroker.enginebroker.service.impl;
 
 import com.gtech.automaticbroker.enginebroker.config.ResearchProperties;
+import com.gtech.automaticbroker.enginebroker.config.InstrumentExtractionProperties;
 import com.gtech.automaticbroker.enginebroker.domain.entity.InstrumentExtractionAiResponse;
 import com.gtech.automaticbroker.enginebroker.domain.entity.ResearchAiRequest;
 import com.gtech.automaticbroker.enginebroker.service.InstrumentExtractionAiProvider;
@@ -51,13 +52,16 @@ public class OllamaInstrumentExtractionAiProvider implements InstrumentExtractio
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper;
     private final ExecutorService aiExecutor;
+    private final InstrumentExtractionProperties extractionProperties;
     private final ResearchProperties properties;
 
     public OllamaInstrumentExtractionAiProvider(
             ChatClient.Builder chatClientBuilder,
             ObjectMapper objectMapper,
             ExecutorService aiExecutor,
-            ResearchProperties properties) {
+            ResearchProperties properties,
+            InstrumentExtractionProperties extractionProperties) {
+        this.extractionProperties = extractionProperties;
         this.chatClient = chatClientBuilder.build();
         this.objectMapper = objectMapper;
         this.aiExecutor = aiExecutor;
@@ -72,7 +76,10 @@ public class OllamaInstrumentExtractionAiProvider implements InstrumentExtractio
     @Override
     public InstrumentExtractionAiResponse extract(ResearchAiRequest request) {
         Future<String> call = aiExecutor.submit(() -> chatClient.prompt()
-                .options(OllamaChatOptions.builder().outputSchema(EXTRACTION_RESPONSE_SCHEMA))
+                // Extraction is reading, not reasoning: thinking would multiply the time per call.
+                .options(OllamaChatOptions.builder().outputSchema(EXTRACTION_RESPONSE_SCHEMA).disableThinking()
+                        .numCtx(extractionProperties.numCtx())
+                        .numPredict(extractionProperties.numPredict()))
                 .system(request.systemPrompt())
                 .user(request.userPrompt())
                 .call()

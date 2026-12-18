@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.ollama.api.OllamaChatOptions;
+import org.springframework.ai.ollama.api.ThinkOption;
 import tools.jackson.databind.json.JsonMapper;
 
 class OllamaResearchAiProviderTest {
@@ -54,6 +55,10 @@ class OllamaResearchAiProviderTest {
                     ArgumentCaptor.forClass(OllamaChatOptions.Builder.class);
             verify(requestSpec).options(optionsCaptor.capture());
             Object outputSchema = optionsCaptor.getValue().build().getFormat();
+            OllamaChatOptions options = optionsCaptor.getValue().build();
+            assertThat(options.getThinkOption()).isEqualTo(ThinkOption.ThinkBoolean.DISABLED);
+            assertThat(options.getNumCtx()).isEqualTo(16384);
+            assertThat(options.getNumPredict()).isEqualTo(2048);
             assertThat(outputSchema).isInstanceOf(Map.class);
             assertThat(((Map<?, ?>) outputSchema).get("type")).isEqualTo("object");
             verify(requestSpec).system("system instructions");
@@ -136,7 +141,7 @@ class OllamaResearchAiProviderTest {
                 builder,
                 JsonMapper.builder().build(),
                 executor,
-                new ResearchProperties(timeout),
+                new ResearchProperties(timeout, 16384, 2048),
                 "test-model");
     }
 }

@@ -26,6 +26,8 @@ app:
 
   research:
     ai-timeout: ${AI_TIMEOUT}
+    # Same as AI_EXTRACTION_NUM_CTX by default: a different size makes Ollama reload the model.
+    num-ctx: ${AI_RESEARCH_NUM_CTX:${AI_EXTRACTION_NUM_CTX:16384}}
     ai:
       provider: ${AI_PROVIDER}
   ai-jobs:

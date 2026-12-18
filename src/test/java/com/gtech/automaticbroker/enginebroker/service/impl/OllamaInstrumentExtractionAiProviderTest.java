@@ -58,7 +58,7 @@ class OllamaInstrumentExtractionAiProviderTest {
         when(requestSpec.call()).thenReturn(responseSpec);
         when(responseSpec.content()).thenReturn(content);
         return new OllamaInstrumentExtractionAiProvider(builder, JsonMapper.builder().build(), executor,
-                new ResearchProperties(Duration.ofSeconds(1)),
+                new ResearchProperties(Duration.ofSeconds(1), 16384),
                 new InstrumentExtractionProperties(8192, 1, 10, Duration.ofHours(1), 100));
     }
 }

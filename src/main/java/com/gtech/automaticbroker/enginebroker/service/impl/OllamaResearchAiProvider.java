@@ -80,7 +80,10 @@ public class OllamaResearchAiProvider implements ResearchAiProvider {
     @Override
     public ResearchAiResponse research(ResearchAiRequest request) {
         Future<String> call = aiExecutor.submit(() -> chatClient.prompt()
-                .options(OllamaChatOptions.builder().outputSchema(RESEARCH_RESPONSE_SCHEMA))
+                // Thinking made a single research take over five minutes on a local model. The same context size as
+                // extraction keeps Ollama from reloading the model each time the two kinds of job alternate.
+                .options(OllamaChatOptions.builder().outputSchema(RESEARCH_RESPONSE_SCHEMA).disableThinking()
+                        .numCtx(properties.numCtx()))
                 .system(request.systemPrompt())
                 .user(request.userPrompt())
                 .call()

@@ -60,10 +60,14 @@ El perfil `local` usa `localhost:9092`, `http://localhost:11434` y el modelo
 | `APP_LOG_LEVEL` | `INFO` |
 | `AI_MAX_CONCURRENT_CALLS` | `1` (llamadas a la IA en segundo plano a la vez, sumando extracción e investigación) |
 | `AI_EXTRACTION_NUM_CTX` | `16384` |
+| `AI_RESEARCH_NUM_CTX` | igual que `AI_EXTRACTION_NUM_CTX` (si difieren, Ollama recarga el modelo al alternar extracción e investigación) |
 | `AI_EXTRACTION_CONCURRENCY` | `1` |
 | `AI_EXTRACTION_MAX_QUEUED_JOBS` | `200` |
 | `AI_EXTRACTION_JOB_RETENTION` | `24h` |
 | `AI_EXTRACTION_MAX_INSTRUMENTS_PER_JOB` | `1000` |
+
+La investigación también se ejecuta sin razonamiento (thinking): con él, una sola
+investigación con `qwen3:8b` superaba los 300 s.
 
 Los trabajos de extracción y de investigación comparten un turno (`AiCallGate`):
 como mucho `AI_MAX_CONCURRENT_CALLS` llamadas a la IA a la vez. Un modelo local
